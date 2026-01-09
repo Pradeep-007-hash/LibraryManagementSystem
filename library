@@ -1,0 +1,172 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+using namespace std;
+
+// Book class
+class Book {
+private:
+    int id;
+    string title;
+    string author;
+    bool issued;
+public:
+    Book() : id(0), issued(false) {}
+
+    void inputBook() {
+        cout << "Enter Book ID: ";
+        cin >> id;
+        cin.ignore();
+        cout << "Enter Title: ";
+        getline(cin, title);
+        cout << "Enter Author: ";
+        getline(cin, author);
+        issued = false;
+    }
+
+    void showBook() const {
+        cout << "ID: " << id 
+             << " | Title: " << title 
+             << " | Author: " << author 
+             << " | Issued: " << (issued ? "Yes" : "No") 
+             << endl;
+    }
+
+    int getId() const { return id; }
+    bool isIssued() const { return issued; }
+    void issue() { issued = true; }
+    void ret() { issued = false; }
+
+    // Save to file
+    void save(ofstream &out) const {
+        out << id << "\n"
+            << title << "\n"
+            << author << "\n"
+            << issued << "\n";
+    }
+
+    // Load from file
+    void load(ifstream &in) {
+        in >> id;
+        in.ignore();
+        getline(in, title);
+        getline(in, author);
+        in >> issued;
+    }
+};
+
+// Library class
+class Library {
+private:
+    vector<Book> books;
+    const string filename = "books.dat";
+
+    void loadBooks() {
+        ifstream in(filename);
+        if (!in) return;
+        Book b;
+        while (!in.eof()) {
+            b.load(in);
+            if(in) books.push_back(b);
+        }
+        in.close();
+    }
+
+    void saveBooks() {
+        ofstream out(filename);
+        for (auto &b : books) b.save(out);
+        out.close();
+    }
+
+public:
+    Library() { loadBooks(); }
+    ~Library() { saveBooks(); }
+
+    void addBook() {
+        Book b;
+        b.inputBook();
+        books.push_back(b);
+        cout << "Book added!\n";
+    }
+
+    void listBooks() {
+        for (auto &b : books) b.showBook();
+    }
+
+    void issueBook(int id) {
+        for (auto &b : books) {
+            if (b.getId() == id) {
+                if (!b.isIssued()) {
+                    b.issue();
+                    cout << "Issued successfully!\n";
+                } else cout << "Already issued.\n";
+                return;
+            }
+        }
+        cout << "Book not found.\n";
+    }
+
+    void returnBook(int id) {
+        for (auto &b : books) {
+            if (b.getId() == id) {
+                if (b.isIssued()) {
+                    b.ret();
+                    int days;
+                    cout << "Enter late days: ";
+                    cin >> days;
+                    if (days > 0) cout << "Fine: " << days * 5 << endl;
+                    else cout << "No fine.\n";
+                } else cout << "Book was not issued.\n";
+                return;
+            }
+        }
+        cout << "Book not found.\n";
+    }
+};
+
+int main() {
+    Library lib;
+    int choice;
+
+    do {
+        cout << "\nLibrary Management System\n";
+        cout << "1. Add Book\n";
+        cout << "2. List Books\n";
+        cout << "3. Issue Book\n";
+        cout << "4. Return Book\n";
+        cout << "5. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                lib.addBook();
+                break;
+            case 2:
+                lib.listBooks();
+                break;
+            case 3: {
+                int id;
+                cout << "Enter book ID to issue: ";
+                cin >> id;
+                lib.issueBook(id);
+                break;
+            }
+            case 4: {
+                int id;
+                cout << "Enter book ID to return: ";
+                cin >> id;
+                lib.returnBook(id);
+                break;
+            }
+            case 5:
+                cout << "Exiting...\n";
+                break;
+            default:
+                cout << "Invalid choice!\n";
+        }
+    } while (choice != 5);
+
+    return 0;
+}
